@@ -61,9 +61,16 @@ export default defineComponent({
         },
         async renderHighlight (): Promise<unknown> {
             await renderLock.acquireAsync();
+            // Hold the lock until this render has finished (as the old @Lock decorator did): releasing it
+            // right away let a second render reset the text mid-highlight, leaving the code unhighlighted.
             const resp = new Promise((resolve) => {
                 const h = this.highlight;
-                if (typeof h === "function") {
+                if (typeof h !== "function") {
+                    resolve(null);
+                    return;
+                }
+                setTimeout(() => resolve(null), 3000);
+                {
                     const highlight = h;
                     const val: any = this.$refs.staticElement;
                     $(val).text(this.content);
@@ -78,8 +85,12 @@ export default defineComponent({
                     });
                 }
             });
-            renderLock.release();
-            return resp;
+            try {
+                return await resp;
+            }
+            finally {
+                renderLock.release();
+            }
         }
     }
 });

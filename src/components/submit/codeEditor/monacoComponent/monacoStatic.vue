@@ -42,8 +42,13 @@ export default defineComponent({
         }
     },
     watch: {
-        content (val: string) {
-            this.height = val.split("\n").length;
+        // immediate: since the parent mounts this component with v-if only once the code is known,
+        // the first value never "changes" — without it the prepend/append code was never rendered.
+        content: {
+            handler (val: string) {
+                this.height = (val || "").split("\n").length;
+            },
+            immediate: true
         }
     }
 });

@@ -84,7 +84,9 @@
                 </div>
             </div>
         </div>
-        <div class="ui teal progress result" :class="{ 'pa-has-result': !!judgeInfoText }" data-total="3" data-value="0" id="progress" style="display:none">
+        <!-- Visibility follows judgeInfoText through v-show: a static style="display:none" was re-applied on every
+             re-render (once the class binding below was added), hiding the result bar right after each submit. -->
+        <div class="ui teal progress result" :class="{ 'pa-has-result': !!judgeInfoText }" data-total="3" data-value="0" id="progress" v-show="!!judgeInfoText">
             <div class="bar">
                 <div class="progress"></div>
             </div>

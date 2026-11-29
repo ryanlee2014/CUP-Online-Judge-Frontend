@@ -7,7 +7,7 @@
         <ConfirmModal :confirm_text="confirm_text"></ConfirmModal>
         <TestrunView :hide_warning="hide_warning" :sampleinput="sampleinput"
                      :sampleoutput="sampleoutput" :submitDisabled="submitDisabled" :test_run="test_run"
-                     :judge-info-text="judgeInfoText"
+                     :judge-info-text="testRunInfoText"
                      v-model="test_run_sampleinput"></TestrunView>
         <div class="main submit layout">
             <singlePageProblemView
@@ -142,6 +142,12 @@ export default defineComponent({
             temp_title: "",
             state: 0,
             judgeInfoText: "",
+            // Test runs report into the test-run dialog, normal submissions into the right panel;
+            // runKind says which one the result events currently belong to.
+            testRunInfoText: "",
+            runKind: "submit" as "submit" | "test",
+            resultFallbackTimer: 0 as any,
+            resultPollTimer: 0 as any,
             problem_id: 0,
             contest_mode: false,
             limit: false,
@@ -292,6 +298,7 @@ export default defineComponent({
         window.removeEventListener("keydown", this.onSubmitHotkey, true);
         window.removeEventListener("beforeunload", this.flushDraft);
         this.flushDraft();
+        this.stopResultFallback();
 
         const sockets = (this as any).sockets;
         sockets.unsubscribe("result");
@@ -667,13 +674,17 @@ export default defineComponent({
                 type = "topic";
             }
             this.submitDisabled = true;
-            $(".ui.teal.progress").show();
+            this.runKind = "submit";
+            this.solutionId = 0;
             this.judgeInfoText = "已提交，等待任务分配";
-            const $progressResult = $(".progress.result");
-            $progressResult.progress({
-                percent: 0
+            this.$nextTick(() => {
+                const $progressResult = $("#progress");
+                $progressResult.progress({
+                    percent: 0
+                });
+                $progressResult.progress("set active");
             });
-            $progressResult.progress("set active");
+            this.startResultFallback();
             const postdata = {
                 id: params.problem_id,
                 cid: params.contest_id,
@@ -697,8 +708,62 @@ export default defineComponent({
 
         error_callback (data: any): void {
             toast(data.statement, { type: "error" });
+            this.stopResultFallback();
+            this.submitDisabled = false;
             this.resume();
-            $(".ui.teal.progress").hide();
+            if (this.runKind === "test") {
+                this.testRunInfoText = "";
+            }
+            else {
+                this.judgeInfoText = "";
+            }
+        },
+
+        /**
+         * Safety net for a normal submission: if no final result has reached the page after 15s (e.g. the
+         * websocket reconnected while judging), re-enable the buttons and fetch the result over HTTP instead,
+         * so the page never stays stuck on a grey button that only a refresh fixes.
+         */
+        startResultFallback (): void {
+            this.stopResultFallback();
+            this.resultFallbackTimer = setTimeout(() => {
+                if (this.state >= 4) {
+                    return;
+                }
+                this.submitDisabled = false;
+                let tries = 0;
+                this.resultPollTimer = setInterval(() => {
+                    if (this.state >= 4 || ++tries > 30) {
+                        this.stopResultFallback();
+                        if (this.state < 4 && this.runKind === "submit") {
+                            this.judgeInfoText = "还没有拿到判题结果，请稍后到“历史”查看这次提交。";
+                        }
+                        return;
+                    }
+                    if (!this.solutionId) {
+                        return;
+                    }
+                    this.axios.get(`/api/solution/info/${this.solutionId}`)
+                        .then(({ data }) => {
+                            if (data && data.data && `${data.data.solution_id || this.solutionId}` === `${this.solutionId}`) {
+                                this.wsresult(data.data);
+                                this.wsfs_result(data.data);
+                            }
+                        })
+                        .catch(() => undefined);
+                }, 2000);
+            }, 15000);
+        },
+
+        stopResultFallback (): void {
+            if (this.resultFallbackTimer) {
+                clearTimeout(this.resultFallbackTimer);
+                this.resultFallbackTimer = 0;
+            }
+            if (this.resultPollTimer) {
+                clearInterval(this.resultPollTimer);
+                this.resultPollTimer = 0;
+            }
         },
 
         resume (): void {
@@ -771,6 +836,15 @@ export default defineComponent({
                 };
             }
             this.state = 0;
+            this.runKind = "test";
+            this.solutionId = 0;
+            this.stopResultFallback();
+            this.testRunInfoText = "已提交，等待判题";
+            this.$nextTick(() => {
+                const $testRunProgress = $("#test_run_progress");
+                $testRunProgress.progress({ percent: 0 });
+                $testRunProgress.progress("set active");
+            });
             (this as any).$socket.emit("submit", {
                 submission_id: "",
                 val: postdata
@@ -870,19 +944,33 @@ export default defineComponent({
             const sim = data.sim;
             const simSourceID = data.sim_s_id;
             const passRate = (data.pass_rate ? data.pass_rate : 0) * 100;
-            const $progressResult = $(".progress.result");
+            const isTestRun = this.runKind === "test";
+            const $progressResult = isTestRun ? $("#test_run_progress") : $("#progress");
+            const $compileHeader = isTestRun ? $(".test-run-compile") : $("#right-side .compile.header");
+            const $warningMessage = isTestRun ? $(".test-run-warning") : $("#right-side .warning.message");
+            const setText = (text: string): void => {
+                if (isTestRun) {
+                    this.testRunInfoText = text;
+                }
+                else {
+                    this.judgeInfoText = text;
+                }
+            };
             if (this.timeInterval > 0) {
                 clearInterval(this.timeInterval);
             }
             if (status > 3) {
+                this.stopResultFallback();
                 this.submitDisabled = false;
                 this.resume();
             }
             else {
                 const timeLimit = this.time;
                 this.timeInterval = setTimeout(() => {
-                    if (this.state < 4 && !this.judgeInfoText.includes("超出两倍时限，你的程序可能已经超时。请稍后再来查看结果，或到“历史”查询你的提交。")) {
-                        this.judgeInfoText += "超出两倍时限，你的程序可能已经超时。请稍后再来查看结果，或到“历史”查询你的提交。";
+                    const hint = "超出两倍时限，你的程序可能已经超时。请稍后再来查看结果，或到“历史”查询你的提交。";
+                    const current = isTestRun ? this.testRunInfoText : this.judgeInfoText;
+                    if (this.state < 4 && !current.includes(hint)) {
+                        setText(current + hint);
                     }
                 }, timeLimit * 1000 * 2);
             }
@@ -890,21 +978,21 @@ export default defineComponent({
                 $("#right-side").transition("shake");
             }
             if (status === 0) {
-                this.judgeInfoText = judgeResult[status];
+                setText(judgeResult[status]);
                 // setTimeout("frush_result(" + runner_id + ")", 250);
                 $progressResult.progress({
                     percent: 20
                 });
             }
             else if (status === 2) {
-                this.judgeInfoText = judgeResult[status];
+                setText(judgeResult[status]);
                 // setTimeout("frush_result(" + runner_id + ")", 250);
                 $progressResult.progress({
                     percent: 40
                 });
             }
             else if (status === 3) {
-                this.judgeInfoText = `${judgeResult[status]} 已通过测试点:${passPoint}  通过率:${passRate.toString().substring(0, 3)}%`;
+                setText(`${judgeResult[status]} 已通过测试点:${passPoint}  通过率:${passRate.toString().substring(0, 3)}%`);
                 // setTimeout("frush_result(" + runner_id + ")", 250);
                 $progressResult.progress({
                     percent: 40
@@ -916,7 +1004,7 @@ export default defineComponent({
                 if (sim && this.showSim) {
                     str += " 触发判重 与运行号: " + simSourceID + "代码重复 重复率:" + sim + "%";
                 }
-                this.judgeInfoText = str;
+                setText(str);
                 $progressResult.progress({
                     percent: 100
                 });
@@ -971,7 +1059,7 @@ export default defineComponent({
                 }
             }
             else if (status === 5 || status === 6) {
-                this.judgeInfoText = `在第${passPoint + 1}个测试点发生 ${judgeResult[status]}  通过率:${passRate.toString().substring(0, 3)}%`;
+                setText(`在第${passPoint + 1}个测试点发生 ${judgeResult[status]}  通过率:${passRate.toString().substring(0, 3)}%`);
                 $progressResult.progress({
                     percent: 100
                 });
@@ -980,11 +1068,11 @@ export default defineComponent({
             else if (status === 13) {
                 if (typeof compileInfo !== "undefined") compileInfo = this.nl2br(compileInfo);
                 else compileInfo = "";
-                this.judgeInfoText = `在第${passPoint + 1}个测试点发生 ${judgeResult[status]} 内存使用:${memory}KB 运行时间:${time}ms`;
+                setText(`${judgeResult[status]} 内存使用:${memory}KB 运行时间:${time}ms`);
                 compileInfo = compileInfo.split(" ").join("&nbsp;");
                 if (compileInfo && compileInfo.trim().length > 0) {
-                    $(".compile.header").html("<br>" + compileInfo);
-                    $(".warning.message").show();
+                    $compileHeader.html("<br>" + compileInfo);
+                    $warningMessage.show();
                 }
                 $progressResult.progress({
                     percent: 100
@@ -994,10 +1082,10 @@ export default defineComponent({
             else {
                 if (typeof compileInfo !== "undefined") compileInfo = "<br>" + this.convertHTML(compileInfo);
                 else compileInfo = "";
-                this.judgeInfoText = `在第${passPoint + 1}个测试点发生 ${judgeResult[status]} 通过率:${passRate.toString().substring(0, 3)}%`;
+                setText(`在第${passPoint + 1}个测试点发生 ${judgeResult[status]} 通过率:${passRate.toString().substring(0, 3)}%`);
                 if (compileInfo.length > 0) {
-                    $(".compile.header").html(compileInfo);
-                    $(".warning.message").show();
+                    $compileHeader.html(compileInfo);
+                    $warningMessage.show();
                 }
                 $progressResult.progress({
                     percent: 100

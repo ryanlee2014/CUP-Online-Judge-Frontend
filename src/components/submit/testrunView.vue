@@ -42,7 +42,7 @@
                     <a :class="'ui basic button ' + (submitDisabled ? ' disabled': '')" @click.prevent="test_run" >执行</a>
                 </div>
                 <div class="row" style="padding:1rem;margin: auto;text-align:right;">
-                    <div class="ui teal progress result" style="width: 100%" data-value="0" data-total="3" id="progress">
+                    <div class="ui teal progress test-run-result" style="width: 100%" data-value="0" data-total="3" id="test_run_progress" v-show="!!judgeInfoText">
                         <div class="bar">
                             <div class="progress"></div>
                         </div>
@@ -50,9 +50,9 @@
                             {{judgeInfoText}}
                         </div>
                     </div>
-                    <div class="ui warning message" :class="'ui warning message '+(hide_warning?'hidden':'')">
+                    <div class="ui warning message test-run-warning" :class="'ui warning message test-run-warning '+(hide_warning?'hidden':'')">
                         <i class="close icon"></i>
-                        <div class="header compile">
+                        <div class="header test-run-compile">
                         </div>
                     </div>
                     <!--<div id="result" class="ui blue button right" style="text-align: right">状态</div>-->
