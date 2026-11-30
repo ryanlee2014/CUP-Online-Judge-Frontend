@@ -1,6 +1,6 @@
 <template>
     <div class="ui modal" style="background-color: #ffffff" id="test_run_modal">
-        <i class="close icon"></i>
+        <i class="close icon test-run-close" title="关闭"></i>
         <div class="header">测试运行</div>
         <div class="content">
             <div class="ui grid" style="height:70%;margin:auto;">
@@ -40,6 +40,7 @@
                 </div>
                 <div class="row" style="padding: 1rem">
                     <a :class="'ui basic button ' + (submitDisabled ? ' disabled': '')" @click.prevent="test_run" >执行</a>
+                    <a class="ui basic button" @click.prevent="close">关闭</a>
                 </div>
                 <div class="row" style="padding:1rem;margin: auto;text-align:right;">
                     <div class="ui teal progress test-run-result" style="width: 100%" data-value="0" data-total="3" id="test_run_progress" v-show="!!judgeInfoText">
@@ -81,6 +82,11 @@ export default defineComponent({
             test_run_sampleinput: ""
         };
     },
+    methods: {
+        close (): void {
+            ($("#test_run_modal") as any).modal("hide");
+        }
+    },
     watch: {
         test_run_sampleinput (val: string) {
             this.$emit("input", val);
@@ -93,5 +99,11 @@ export default defineComponent({
 </script>
 
 <style scoped>
+/* Semantic 默认把关闭叉放在弹窗外右上角、白色；弹窗高或背景浅时看不到，改到弹窗内 */
+.ui.modal > .close.test-run-close {
+    top: 1.0535rem;
+    right: 1rem;
+    color: rgba(0, 0, 0, 0.6);
+}
 
 </style>
