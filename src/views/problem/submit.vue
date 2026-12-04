@@ -679,10 +679,7 @@ export default defineComponent({
             this.judgeInfoText = "已提交，等待任务分配";
             this.$nextTick(() => {
                 const $progressResult = $("#progress");
-                $progressResult.progress({
-                    percent: 0
-                });
-                $progressResult.progress("set active");
+                this.setResultBar($progressResult, 0, "active");
             });
             this.startResultFallback();
             const postdata = {
@@ -755,6 +752,14 @@ export default defineComponent({
             }, 15000);
         },
 
+        // Drive the result bar directly instead of through Semantic's progress module. Re-initialising that module on
+        // every judge update (progress({ percent })) left the previous instance's transition-end callback bound; with
+        // the fast v2 judger the final result arrives while the 40% animation is still running, and that stale
+        // callback then reset the state and auto-applied "success" — a wrong answer showed a green bar.
+        setResultBar ($bar: any, percent: number, state: "active" | "success" | "error" | "warning"): void {
+            $bar.removeClass("active success error warning").addClass(state).attr("data-percent", percent);
+            $bar.children(".bar").css("width", `${percent}%`).children(".progress").text(`${percent}%`);
+        },
         stopResultFallback (): void {
             if (this.resultFallbackTimer) {
                 clearTimeout(this.resultFallbackTimer);
@@ -842,8 +847,7 @@ export default defineComponent({
             this.testRunInfoText = "已提交，等待判题";
             this.$nextTick(() => {
                 const $testRunProgress = $("#test_run_progress");
-                $testRunProgress.progress({ percent: 0 });
-                $testRunProgress.progress("set active");
+                this.setResultBar($testRunProgress, 0, "active");
             });
             (this as any).$socket.emit("submit", {
                 submission_id: "",
@@ -980,23 +984,17 @@ export default defineComponent({
             if (status === 0) {
                 setText(judgeResult[status]);
                 // setTimeout("frush_result(" + runner_id + ")", 250);
-                $progressResult.progress({
-                    percent: 20
-                });
+                this.setResultBar($progressResult, 20, "active");
             }
             else if (status === 2) {
                 setText(judgeResult[status]);
                 // setTimeout("frush_result(" + runner_id + ")", 250);
-                $progressResult.progress({
-                    percent: 40
-                });
+                this.setResultBar($progressResult, 40, "active");
             }
             else if (status === 3) {
                 setText(`${judgeResult[status]} 已通过测试点:${passPoint}  通过率:${passRate.toString().substring(0, 3)}%`);
                 // setTimeout("frush_result(" + runner_id + ")", 250);
-                $progressResult.progress({
-                    percent: 40
-                });
+                this.setResultBar($progressResult, 40, "active");
             }
             else if (status === 4) {
                 // count=0;
@@ -1005,10 +1003,7 @@ export default defineComponent({
                     str += " 触发判重 与运行号: " + simSourceID + "代码重复 重复率:" + sim + "%";
                 }
                 setText(str);
-                $progressResult.progress({
-                    percent: 100
-                });
-                $progressResult.progress("set success");
+                this.setResultBar($progressResult, 100, "success");
                 const contestID = parseInt(this.$route.params.contest_id);
                 if (!isNaN(contestID) && contestID > 1000) {
                     that.axios.get(`/api/contest/rest/${contestID}`)
@@ -1060,10 +1055,7 @@ export default defineComponent({
             }
             else if (status === 5 || status === 6) {
                 setText(`在第${passPoint + 1}个测试点发生 ${judgeResult[status]}  通过率:${passRate.toString().substring(0, 3)}%`);
-                $progressResult.progress({
-                    percent: 100
-                });
-                $progressResult.progress("set error");
+                this.setResultBar($progressResult, 100, "error");
             }
             else if (status === 13) {
                 if (typeof compileInfo !== "undefined") compileInfo = this.nl2br(compileInfo);
@@ -1074,10 +1066,7 @@ export default defineComponent({
                     $compileHeader.html("<br>" + compileInfo);
                     $warningMessage.show();
                 }
-                $progressResult.progress({
-                    percent: 100
-                });
-                $progressResult.progress("set warning");
+                this.setResultBar($progressResult, 100, "warning");
             }
             else {
                 if (typeof compileInfo !== "undefined") compileInfo = "<br>" + this.convertHTML(compileInfo);
@@ -1087,10 +1076,7 @@ export default defineComponent({
                     $compileHeader.html(compileInfo);
                     $warningMessage.show();
                 }
-                $progressResult.progress({
-                    percent: 100
-                });
-                $progressResult.progress("set warning");
+                this.setResultBar($progressResult, 100, "warning");
             }
         },
 
