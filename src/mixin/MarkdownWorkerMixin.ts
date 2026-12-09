@@ -3,6 +3,7 @@ import { Component } from "vue-property-decorator";
 import PromiseWorker from "promise-worker";
 import Worker from "@/worker/markdown.web.worker";
 import { MarkdownDebug } from "@/module/Decorator/method";
+import { sanitizeUserHtml } from "@/lib/sanitizeUserHtml";
 
 type RenderFn = (content: string) => Promise<any>;
 
@@ -59,6 +60,13 @@ export const markdownWorkerMixin = defineComponent({
         },
         renderRawAsync (content: string): Promise<any> {
             return renderRawAsync.call(this, content);
+        },
+        // for user-written content (discussion, biography): render, then strip scripts/handlers
+        async renderUserAsync (content: string): Promise<string> {
+            return sanitizeUserHtml(await renderAsync.call(this, content));
+        },
+        async renderRawUserAsync (content: string): Promise<string> {
+            return sanitizeUserHtml(await renderRawAsync.call(this, content));
         }
     }
 });
@@ -70,4 +78,6 @@ export default class MarkdownWorkerMixin extends Vue {
     renderAsync!: RenderFn;
     renderPlainAsync!: RenderFn;
     renderRawAsync!: RenderFn;
+    renderUserAsync!: RenderFn;
+    renderRawUserAsync!: RenderFn;
 }

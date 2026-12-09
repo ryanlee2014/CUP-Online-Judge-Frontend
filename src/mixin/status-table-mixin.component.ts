@@ -1,4 +1,5 @@
 import Vue, { defineComponent } from "vue";
+import { htmlToText } from "@/lib/sanitizeUserHtml";
 import { Component } from "vue-property-decorator";
 import dayjs from "dayjs";
 import utils, { IIPPayload } from "@/lib/util";
@@ -36,12 +37,10 @@ export const statusTableMixin = defineComponent({
             _.forEach(problemList, (i: any) => {
                 this.user[i.user_id] = this.user[i.user_id] || i;
             });
-            const doc = document.createElement("div");
             let temp;
             for (const i in problemList) {
-                doc.innerHTML = problemList[i].nick;
                 temp = problemList[i];
-                temp.nick = doc.innerText;
+                temp.nick = htmlToText(temp.nick);
             }
             return problemList;
         }

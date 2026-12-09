@@ -32,6 +32,7 @@
 </template>
 <script lang="ts">
 import utils from "../../lib/util";
+import { htmlToText } from "@/lib/sanitizeUserHtml";
 import { mapGetters } from "vuex";
 import { Component, Watch } from "vue-property-decorator";
 import Vue from "vue";
@@ -54,15 +55,13 @@ export default class AddressList extends Vue {
 
     get user () {
         const newlist = [];
-        const doc = document.createElement("div");
         if (!this.userlist) return [];
         for (let i = 0; i < this.userlist.length; ++i) {
             const tat = this.userlist[i];
             for (let j = 0; j < this.userlist[i].url.length; ++j) {
                 const tmp = JSON.parse(JSON.stringify(tat));
                 tmp.url = tmp.url[j];
-                doc.innerHTML = tmp.nick;
-                tmp.nick = doc.innerText;
+                tmp.nick = htmlToText(tmp.nick);
                 tmp.$this = this;
                 tmp.toString = function () {
                     return this.ip + " " + this.intranet_ip;

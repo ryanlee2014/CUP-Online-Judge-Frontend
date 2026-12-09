@@ -30,12 +30,12 @@
 
 <script lang="ts">
 import util from "../../lib/util";
+import { htmlToText } from "@/lib/sanitizeUserHtml";
 import jquery from "jquery";
 import TimerMixin from "@/mixin/TimerMixin";
 import { Watch, Component, Mixins } from "vue-property-decorator";
 import { Interval } from "@/module/Decorator/method";
 const $: any = jquery;
-const doc = document.createElement("div");
 @Component
 export default class UserList extends Mixins(TimerMixin) {
     @Watch("onlineList")
@@ -56,8 +56,7 @@ export default class UserList extends Mixins(TimerMixin) {
         if (!this.userlist) return [];
         for (let i = 0; i < this.userlist.length; ++i) {
             const tmp = this.userlist[i];
-            doc.innerHTML = tmp.nick;
-            tmp.nick = doc.innerText;
+            tmp.nick = htmlToText(tmp.nick);
             tmp.$this = this;
             tmp.toString = function () {
                 return this.ip + " " + this.intranet_ip;

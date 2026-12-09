@@ -28,7 +28,7 @@
                                     </div>
                                 </div>
                                 <div
-                                    class="header" v-cloak><span v-html="nick"></span>&nbsp;&nbsp;<a
+                                    class="header" v-cloak><span>{{nick}}</span>&nbsp;&nbsp;<a
                                     :href="'mail.php?to_user='+user_id" v-cloak><i class="mail icon"></i></a></div>
                                 <div class="meta" v-cloak>
                                     <i class="user circle outline icon"></i>
@@ -746,7 +746,7 @@ export default class UserContainer extends Mixins(avatarMixin, MarkdownWorkerMix
                 return {
                     award: d.data.award,
                     admin: d.isadmin,
-                    biography: await this.renderRawAsync(d.data.information.biography || ""),
+                    biography: await this.renderRawUserAsync(d.data.information.biography || ""),
                     const_variable: d.data.const_variable,
                     article_publish: d.data.article_publish,
                     nick: d.data.information.nick,
@@ -1126,7 +1126,7 @@ export default class UserContainer extends Mixins(avatarMixin, MarkdownWorkerMix
                         window.myLine = new Chart(ctx, config);
                     });
                 });
-                $("title").html(that.user_id + " " + that.nick + " " + $title);
+                document.title = that.user_id + " " + that.nick + " " + $title;
             });
         this.axios.get(`/api/user/tutorial/${userId}`)
             .then(({ data }) => {

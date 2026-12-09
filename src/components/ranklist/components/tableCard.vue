@@ -54,7 +54,7 @@ export default class TableCard extends Mixins(avatarMixin, MarkdownWorkerMixin) 
             // the same row objects can come back in a later update; render each biography only once
             if (e && e.biography && !renderedRows.has(e)) {
                 renderedRows.add(e);
-                e.biography = await this.renderRawAsync(e.biography || "");
+                e.biography = await this.renderRawUserAsync(e.biography || "");
             }
         });
     }

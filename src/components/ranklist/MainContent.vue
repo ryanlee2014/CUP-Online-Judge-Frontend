@@ -202,7 +202,7 @@ export default class RanklistMainContent extends Mixins(MarkdownWorkerMixin, Sem
             }
             renderedRows.add(e);
             if (typeof e.biography === "string") {
-                e.biography = await this.renderRawAsync(e.biography);
+                e.biography = await this.renderRawUserAsync(e.biography);
             }
             else {
                 e.biography = "";

@@ -114,7 +114,7 @@ export default class Thread extends Mixins(mixins, avatarMixin, MarkdownWorkerMi
             if (v && v.length) {
                 _.forEach(v, async (v) => {
                     if (v.content) {
-                        v.content = await this.renderAsync(v.content);
+                        v.content = await this.renderUserAsync(v.content);
                     }
                 });
             }

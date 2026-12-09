@@ -76,10 +76,10 @@
                     <tbody>
                     <tr :key="key" v-for="(row,key) in status_data">
                         <td>
-                            <router-link v-html="row.user_id" :to="`/user/${row.user_id}`"></router-link>
+                            <router-link :to="`/user/${row.user_id}`">{{row.user_id}}</router-link>
                         </td>
                         <td>
-                            <router-link v-html="row.nick" :to="`/user/${row.user_id}`"></router-link>
+                            <router-link :to="`/user/${row.user_id}`">{{row.nick}}</router-link>
                         </td>
                         <td v-html="row.ac.size"></td>
                         <td v-html="row.submit.size"></td>

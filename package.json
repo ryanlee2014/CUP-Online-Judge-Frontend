@@ -1,6 +1,6 @@
 {
   "name": "CUP-Online-Judge-NG-Frontend",
-  "version": "1.36.64",
+  "version": "1.36.65",
   "private": false,
   "scripts": {
     "serve": "npx --max_old_space_size=32000 vue-cli-service serve",
@@ -33,6 +33,7 @@
     "core-js": "^3.48.0",
     "d3": "^5.16.0",
     "dayjs": "^1.9.8",
+    "dompurify": "^3.5.1",
     "dragscroll": "0.0.8",
     "file-saver": "^2.0.5",
     "fingerprintjs2": "^2.1.4",

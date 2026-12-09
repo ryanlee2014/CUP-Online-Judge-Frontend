@@ -70,7 +70,7 @@ export default class DiscussContent extends Mixins(avatarMixin, MarkdownWorkerMi
     @Watch("thread_head")
     async onThreadHeadChanged (val: any) {
         if (val.content) {
-            const ret = await this.renderAsync(val.content);
+            const ret = await this.renderUserAsync(val.content);
             this.thread_content = ret;
             this.$nextTick(() => {
                 this.renderMermaid();

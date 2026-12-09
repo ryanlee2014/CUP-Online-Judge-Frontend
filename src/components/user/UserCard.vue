@@ -45,7 +45,7 @@ export default class UserCard extends Mixins(avatarMixin, MarkdownWorkerMixin) {
 
     @Watch("thread_head")
     async onThreadHeadChanged (val: IUserCardInfo) {
-        this.biography = await this.renderRawAsync(val.biography);
+        this.biography = await this.renderRawUserAsync(val.biography);
     }
 }
 </script>
