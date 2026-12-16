@@ -948,6 +948,16 @@ export default defineComponent({
             const sim = data.sim;
             const simSourceID = data.sim_s_id;
             const passRate = (data.pass_rate ? data.pass_rate : 0) * 100;
+            const totalPoint = parseInt(data.total_point) || 0;
+            const failPoint = parseInt(data.fail_point) || 0;
+            // 判题机会跑完所有测试点：pass_point 是通过的个数，不是出错的位置。
+            // 新判题机会给出第一个没通过的点（fail_point）；没有时只显示通过几个，不再猜位置
+            const failText = (result: string): string => {
+                const rate = `通过率:${Math.round(passRate * 10) / 10}%`;
+                if (totalPoint <= 0) return `${result} ${rate}`;
+                const counts = `通过 ${passPoint}/${totalPoint} 个测试点 ${rate}`;
+                return failPoint > 0 ? `在第${failPoint}个测试点发生 ${result} ${counts}` : `${result} ${counts}`;
+            };
             const isTestRun = this.runKind === "test";
             const $progressResult = isTestRun ? $("#test_run_progress") : $("#progress");
             const $compileHeader = isTestRun ? $(".test-run-compile") : $("#right-side .compile.header");
@@ -1054,7 +1064,7 @@ export default defineComponent({
                 }
             }
             else if (status === 5 || status === 6) {
-                setText(`在第${passPoint + 1}个测试点发生 ${judgeResult[status]}  通过率:${passRate.toString().substring(0, 3)}%`);
+                setText(failText(judgeResult[status]));
                 this.setResultBar($progressResult, 100, "error");
             }
             else if (status === 13) {
@@ -1071,7 +1081,7 @@ export default defineComponent({
             else {
                 if (typeof compileInfo !== "undefined") compileInfo = "<br>" + this.convertHTML(compileInfo);
                 else compileInfo = "";
-                setText(`在第${passPoint + 1}个测试点发生 ${judgeResult[status]} 通过率:${passRate.toString().substring(0, 3)}%`);
+                setText(status === 11 ? judgeResult[status] : failText(judgeResult[status]));
                 if (compileInfo.length > 0) {
                     $compileHeader.html(compileInfo);
                     $warningMessage.show();
