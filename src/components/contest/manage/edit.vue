@@ -84,7 +84,11 @@
                 <div class="three fields">
                     <div class="field">
                         <label>{{$t("contest password")}}</label>
-                        <input name="password" placeholder="contest password" type="text" v-model="password">
+                        <div class="ui action input">
+                            <input name="password" placeholder="contest password" type="text" v-model="password">
+                            <button class="ui button" type="button" @click="generatePassword"
+                                    :title="$t('generate_password_tip')">{{$t("generate_password")}}</button>
+                        </div>
                     </div>
                     <div class="field">
                         <label>{{$t("limit classroom")}}</label>
@@ -225,20 +229,28 @@ import * as _ from "lodash-es";
 import jquery from "jquery";
 import { Prop, Component, Watch } from "vue-property-decorator";
 import Vue from "vue";
+import { generateReadablePassword } from "@/lib/readablePassword";
+
 const $: any = jquery;
 
 @Component({
     i18n: {
         messages: {
             "zh-cn": {
+                generate_password: "生成",
+                generate_password_tip: "随机生成 8 位密码，不含容易看错的 0 O o 1 l I",
                 show_all_ranklist: "显示详细排行信息",
                 "show sim": "显示判重信息"
             },
             en: {
+                generate_password: "Generate",
+                generate_password_tip: "Generate an 8-character password without look-alike characters (0 O o 1 l I)",
                 show_all_ranklist: "Show All Rank Detail",
                 "show sim": "Show sim information"
             },
             ja: {
+                generate_password: "生成",
+                generate_password_tip: "紛らわしい文字（0 O o 1 l I）を含まない 8 文字のパスワードを生成",
                 show_all_ranklist: "ランキング詳しく内容表示",
                 "show sim": "剽窃表示"
             }
@@ -251,6 +263,10 @@ export default class BaseManage extends Vue {
     @Prop({ default: "" }) externalProblemSelected!: string;
     created () {
         this.contest_id = this.$route.params.contest_id;
+    }
+
+    generatePassword () {
+        this.password = generateReadablePassword(8);
     }
 
     contest_id = "";
