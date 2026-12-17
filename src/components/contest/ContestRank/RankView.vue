@@ -35,6 +35,9 @@
                     <div class="ui toggle checkbox"><input @click="add_name=!add_name" type="checkbox">
                         <label>加入学号</label></div>
                     <a @click="exportXLS" class="ui primary mini button">保存表格到本地</a>
+                    <a @click="exportSampleFreeXLS" class="ui teal mini button" v-if="canDownloadSampleFree"
+                       :class="{ loading: sampleFreeLoading }"
+                       title="样例测试点不计分，每人每题取最高的一次，按小数分排名">下载去掉样例后的得分</a>
                 </div>
             </div>
             <div class="row">
@@ -139,6 +142,7 @@
 <script lang="ts">
 import mixins from "@/mixin/init";
 import { saveAs } from "file-saver";
+import { buildSampleFreeSheet } from "@/lib/sampleFreeScoreSheet";
 import utils from "@/lib/util";
 import TimeView from "@/components/contest/ContestRank/timeView.vue";
 import ErrorView from "@/components/contest/ContestRank/errorView.vue";
@@ -589,6 +593,36 @@ export default class RankView extends Mixins(mixins) {
 
         checkContestAssistant () {
             isContestAssistant(this.cid).then(e => { this.assistant = e; });
+        }
+
+        sampleFreeLoading = false;
+
+        /** 去样例得分表：后台只给管理员、比赛管理员和该比赛出题人；多个比赛合并显示时不提供 */
+        get canDownloadSampleFree () {
+            return this.cid.indexOf(",") === -1 && !!(this.$store.getters.admin || this.$store.getters.contest_maker[this.cid] || this.$store.getters.contest_manager);
+        }
+
+        async exportSampleFreeXLS () {
+            if (this.sampleFreeLoading) {
+                return;
+            }
+            this.sampleFreeLoading = true;
+            try {
+                const { data } = await this.axios.get(`/api/contest/sample_free_score/${this.cid}`);
+                if (!data || data.status !== "OK") {
+                    alert((data && data.statement) || "获取失败");
+                    return;
+                }
+                const blob = new Blob([buildSampleFreeSheet(data.data)], { type: "application/vnd.ms-excel;charset=UTF-8;" });
+                saveAs(blob, "Contest " + this.cid + " " + this.title + " 去掉样例后的得分.xls");
+            }
+            catch (e: any) {
+                const statement = e && e.response && e.response.data && e.response.data.statement;
+                alert(statement || "获取失败，请稍后再试");
+            }
+            finally {
+                this.sampleFreeLoading = false;
+            }
         }
 
         get hasPrivilege () {
