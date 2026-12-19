@@ -27,6 +27,7 @@
                     {{$t("edit problem")}}
                 </router-link>
             </div>
+            <div><ProblemLangToggle/></div>
         </div>
         <br>
         <div class="ui styled accordion">
@@ -93,11 +94,13 @@
 </template>
 <script lang="ts">
 import markdownIt from "../../../lib/markdownIt/markdownIt";
+import ProblemLangToggle from "../ProblemLangToggle.vue";
 import { defineComponent, PropType } from "vue";
 import { mapGetters } from "vuex";
 import * as _ from "lodash-es";
 export default defineComponent({
     name: "LeftPanel",
+    components: { ProblemLangToggle },
     props: {
         title: { type: String, default: "" },
         time: { type: Number, default: 0 },

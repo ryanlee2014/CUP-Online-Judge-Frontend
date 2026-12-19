@@ -47,6 +47,7 @@
                         <div class="five wide column">
                             <div class="ui header" style="font-size:1.71428571rem"
                                  v-html="temp_title"></div>
+                            <ProblemLangToggle/>
                         </div>
                         <div class="five wide center aligned column">
                             <div class='ui mini buttons'>
@@ -114,9 +115,11 @@
 
 <script lang="ts">
 import markdownIt from "../../lib/markdownIt/markdownIt";
+import ProblemLangToggle from "./ProblemLangToggle.vue";
 import { defineComponent, PropType } from "vue";
 export default defineComponent({
     name: "SinglePageProblemView",
+    components: { ProblemLangToggle },
     props: {
         bodyOnTop: { type: Boolean, default: true },
         time: { type: Number, default: 0 },

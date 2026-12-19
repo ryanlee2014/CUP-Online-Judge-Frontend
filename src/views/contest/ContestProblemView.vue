@@ -109,6 +109,7 @@ import dayjs from "dayjs";
 import { Component, Mixins } from "vue-property-decorator";
 import MarkdownWorkerMixin from "@/mixin/MarkdownWorkerMixin";
 import ContestProblemProgressBar from "@/components/contest/ContestProblemView/ContestProblemProgressBar.vue";
+import { problemLangState, titleFor } from "@/lib/problemI18n";
 
 const labelCache: any = {};
 
@@ -271,7 +272,8 @@ export default class ContestProblemView extends Mixins(mixins, MarkdownWorkerMix
                 that.problem_table = _d.data;
                 this.problem_table.forEach(async (e: any) => {
                     if (e.title) {
-                        e.title = await this.renderRawAsync(e.title);
+                        // 本地题的标题译文（后端 row.i18n），按题面页选的「中英对照 / 中文 / English」显示
+                        e.title = await this.renderRawAsync(titleFor(e.title, e.i18n, problemLangState.mode));
                     }
                 });
                 const info = _d.info;

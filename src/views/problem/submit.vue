@@ -75,6 +75,7 @@ import { CancelTokenSource } from "axios";
 import { contestShowSimMixin } from "@/mixin/contest/ContestShowSimMixin";
 import { draftKey, loadDraft, saveDraft, removeDraft } from "@/util/codeDraft";
 import { toast } from "@/util/toast";
+import { hasTranslation, joinHtmlBlocks, orderBlocks, ProblemI18n, problemLangState, titleFor } from "@/lib/problemI18n";
 const $: any = jquery;
 const doc = document.createElement("div");
 let $modal: any;
@@ -202,7 +203,16 @@ export default defineComponent({
             timeInterval: 0 as any,
             solutionId: 0 as number | string,
             draftKey: null as string | null,
-            draftReady: false
+            draftReady: false,
+            // 题面译文（后端 problem.i18n）、原标题、渲染好的原文；显示的 title / description 等由 applyProblemLang 按中英对照方式拼出
+            problem_i18n: {} as ProblemI18n,
+            original_title: "",
+            rendered_original: {
+                description: "",
+                input: "",
+                output: "",
+                hint: ""
+            } as Record<string, string>
         };
     },
     computed: {
@@ -231,6 +241,9 @@ export default defineComponent({
         },
         editorLanguage (): number {
             return this.$store.getters.language;
+        },
+        problemLangMode (): string {
+            return problemLangState.mode;
         }
     },
     watch: {
@@ -239,6 +252,9 @@ export default defineComponent({
         },
         editorLanguage () {
             this.scheduleDraftSave();
+        },
+        problemLangMode () {
+            this.applyProblemLang();
         }
     },
     created () {
@@ -299,6 +315,7 @@ export default defineComponent({
         window.removeEventListener("beforeunload", this.flushDraft);
         this.flushDraft();
         this.stopResultFallback();
+        problemLangState.available = false;
 
         const sockets = (this as any).sockets;
         sockets.unsubscribe("result");
@@ -379,6 +396,8 @@ export default defineComponent({
                     this.$store.commit("setCodeInfo", { code: sourceCode });
                     const _data = {
                         temp_title: d.title,
+                        original_title: d.title,
+                        problem_i18n: (d.i18n || {}) as ProblemI18n,
                         problem_id: d.problem_id,
                         original_id: d.problem_id,
                         source_code_language: language,
@@ -443,6 +462,8 @@ export default defineComponent({
                     }
                     document.title = _data.problem_id + ":" + _data.temp_title;
                     Object.assign(this, _data);
+                    problemLangState.available = hasTranslation(_data.problem_i18n);
+                    this.temp_title = titleFor(_data.original_title, _data.problem_i18n, problemLangState.mode);
                     this.restoreDraft(sourceCode);
                     $(".not-compile").removeClass("not-compile");
                 })
@@ -550,7 +571,8 @@ export default defineComponent({
                     thisObj.__image = {};
                     _.forEach(data.data, val => {
                         thisObj.__image[val.name] = val.data;
-                        that[attribute] = thisObj.render(that.original_content[attribute] || "");
+                        that.rendered_original[attribute] = thisObj.render(that.original_content[attribute] || "");
+                        that.applyProblemLang();
                     });
                 }
             });
@@ -579,10 +601,31 @@ export default defineComponent({
                     });
             });
 
-            this.description = descriptionMarkdownIt.render(this.description || "");
-            this.input = inputMarkdownIt.render(this.input || "");
-            this.output = outputMarkdownIt.render(this.output || "");
-            this.hint = hintMarkdownIt.render(this.hint || "");
+            this.rendered_original = {
+                description: descriptionMarkdownIt.render(this.description || ""),
+                input: inputMarkdownIt.render(this.input || ""),
+                output: outputMarkdownIt.render(this.output || ""),
+                hint: hintMarkdownIt.render(this.hint || "")
+            };
+            this.applyProblemLang();
+        },
+
+        /**
+         * 按「中英对照 / 中文 / English」拼出显示的标题和各段题面。译文用原文同一个 markdownIt 实例渲染
+         * （与原文同一条渲染路径，题面图片引用也能解析）；没有译文的字段只显示原文。
+         */
+        applyProblemLang (): void {
+            const that: any = this;
+            const mode = problemLangState.mode;
+            const i18n: ProblemI18n = this.problem_i18n || {};
+            this.temp_title = titleFor(this.original_title, i18n, mode);
+            for (const field of ["description", "input", "output", "hint"] as const) {
+                const md = that[`${field}MarkdownIt`];
+                const render = (text?: string) => (text && md ? md.render(text) : undefined);
+                const blocks = orderBlocks(this.rendered_original[field] || "",
+                    render(i18n.zh && i18n.zh[field]), render(i18n.en && i18n.en[field]), mode);
+                that[field] = joinHtmlBlocks(blocks);
+            }
         },
 
         switch_screen (): void {
@@ -1113,6 +1156,15 @@ export default defineComponent({
     }
 });
 </script>
+
+<style>
+    /* 中英对照：题面里的第二块与第一块之间留出分隔（块由 v-html 插入，须为全局样式） */
+    .problem-i18n-block + .problem-i18n-block {
+        margin-top: 0.8em;
+        padding-top: 0.8em;
+        border-top: 1px dashed rgba(127, 127, 127, 0.35);
+    }
+</style>
 
 <style scoped>
     .ui.modal {

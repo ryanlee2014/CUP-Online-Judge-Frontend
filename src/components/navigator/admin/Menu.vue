@@ -24,6 +24,10 @@
                         <i class="check double icon"></i>
                         {{$t("tag export problem")}}
                     </router-link>
+                    <router-link class="item" exact-active-class="active" to="/admin/problem/i18n">
+                        <i class="language icon"></i>
+                        {{$t("problem translation review")}}
+                    </router-link>
                 </div>
             </div>
             <div class="ui dropdown item">

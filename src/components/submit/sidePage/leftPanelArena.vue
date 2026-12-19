@@ -22,6 +22,7 @@
             <a @click.prevent="switch_screen">{{ $t("switch single screen") }}</a>
             <router-link :to="`/problem/edit/${original_id}`" v-if="iseditor || isadmin">{{ $t("edit problem") }}</router-link>
         </div>
+        <ProblemLangToggle/>
 
         <section>
             <h3 class="pa-px">{{ $t("problem description") }}</h3>
@@ -71,6 +72,7 @@
 import { defineComponent } from "vue";
 import LeftPanel from "./leftPanel.vue";
 import PixelBalloon from "@/components/pixel/PixelBalloon.vue";
+import ProblemLangToggle from "../ProblemLangToggle.vue";
 import { balloonIndex } from "@/util/pixelArena";
 import markdownIt from "../../../lib/markdownIt/markdownIt";
 
@@ -78,7 +80,7 @@ import markdownIt from "../../../lib/markdownIt/markdownIt";
 export default defineComponent({
     name: "LeftPanelArena",
     extends: LeftPanel as any,
-    components: { PixelBalloon },
+    components: { PixelBalloon, ProblemLangToggle },
     computed: {
         balloonName (): string {
             return this.$t(`pa.balloon.${balloonIndex((this as any).original_id || (this as any).problem_id)}`) as string;

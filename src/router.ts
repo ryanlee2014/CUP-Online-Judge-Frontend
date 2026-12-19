@@ -469,6 +469,15 @@ const router = new Router({
             }
         },
         {
+            path: "/admin/problem/i18n",
+            name: "Admin problem translation review",
+            component: () => import("./views/admin/problem/i18n.vue"),
+            meta: {
+                auth: true,
+                admin: true
+            }
+        },
+        {
             path: "/admin/contest/list",
             name: "Admin contest list",
             component: () => import("./views/admin/contest/list.vue"),
