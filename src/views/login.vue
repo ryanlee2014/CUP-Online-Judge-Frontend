@@ -28,10 +28,10 @@
                         <div class="field">
                             <div class="ui left input">
                                 <input @keyup.enter="login" id="vcode" name="vcode" :placeholder="$t('captcha')" style="width:70%"
-                                       type="text" v-model="captcha"
+                                       type="text" v-model="captcha" ref="captchaInput" autocomplete="off"
                                 >
                                 <img alt="click to change" height="40px" id="vcode_graph" class="captcha"
-                                     onclick="this.src='/api/captcha?from=login&ramdom='+Math.random()"
+                                     @click="refreshCaptcha"
                                      :src="`/api/captcha?from=login&random=${captchaHash}`">
                             </div>
                         </div>
@@ -74,6 +74,22 @@ export default class Login extends Mixins(mixins, CaptchaMixin) {
     user_id = "";
     password = "";
     captcha = "";
+
+    refreshCaptcha () {
+        this.captchaHash = Math.random();
+    }
+
+    resetCaptchaAfterFailure () {
+        this.captcha = "";
+        this.refreshCaptcha();
+        this.$nextTick(() => {
+            const input = this.$refs.captchaInput as HTMLInputElement | undefined;
+            if (input) {
+                input.focus();
+            }
+        });
+    }
+
     login () {
         $(".ui.error.message").hide();
         $(".ui.fluid.large.teal.button").addClass("loading");
@@ -96,9 +112,10 @@ export default class Login extends Mixins(mixins, CaptchaMixin) {
             })
             .catch(response => {
                 $(".ui.fluid.large.teal.button").removeClass("loading");
-                $("#vcode_graph").attr("src", `/api/captcha?from=login&ramdom=${Math.random()}`);
+                // 验证码每次提交都会失效：清空验证码框、换新图、光标回到验证码框，方便直接重输
+                this.resetCaptchaAfterFailure();
                 $(".ui.middle.aligned.center.aligned.grid .column").transition("shake");
-                if (response.data.statement.match("captcha doesn't match")) {
+                if (response && response.data && String(response.data.statement || "").match("captcha doesn't match")) {
                     $(".ui.error.message").html("验证码错误").show();
                 }
                 else {
