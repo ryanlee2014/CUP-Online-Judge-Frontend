@@ -142,7 +142,7 @@
 <script lang="ts">
 import mixins from "@/mixin/init";
 import { saveAs } from "file-saver";
-import { buildSampleFreeSheet } from "@/lib/sampleFreeScoreSheet";
+import { buildMergedSampleFreeSheet, buildSampleFreeSheet } from "@/lib/sampleFreeScoreSheet";
 import utils from "@/lib/util";
 import TimeView from "@/components/contest/ContestRank/timeView.vue";
 import ErrorView from "@/components/contest/ContestRank/errorView.vue";
@@ -597,9 +597,13 @@ export default class RankView extends Mixins(mixins) {
 
         sampleFreeLoading = false;
 
-        /** 去样例得分表：后台只给管理员、比赛管理员和该比赛出题人；多个比赛合并显示时不提供 */
+        /** 去样例得分表：后台只给管理员、比赛管理员和该比赛出题人；多场合并显示（专题排名）时要求是每一场的出题人 */
         get canDownloadSampleFree () {
-            return this.cid.indexOf(",") === -1 && !!(this.$store.getters.admin || this.$store.getters.contest_maker[this.cid] || this.$store.getters.contest_manager);
+            const { admin, contest_manager: manager } = this.$store.getters;
+            // getters.contest_maker 只是布尔值，按场次判断要看原始权限表（键是 m<比赛号>）
+            const maker = this.$store.state.userInfo.userInfo.contest_maker || {};
+            const cids = this.cid.split(",").filter(e => e && e !== "0");
+            return cids.length > 0 && !!(admin || manager || cids.every(e => maker[`m${e}`]));
         }
 
         async exportSampleFreeXLS () {
@@ -613,8 +617,11 @@ export default class RankView extends Mixins(mixins) {
                     alert((data && data.statement) || "获取失败");
                     return;
                 }
-                const blob = new Blob([buildSampleFreeSheet(data.data)], { type: "application/vnd.ms-excel;charset=UTF-8;" });
-                saveAs(blob, "Contest " + this.cid + " " + this.title + " 去掉样例后的得分.xls");
+                const merged = this.cid.indexOf(",") !== -1;
+                const sheet = merged ? buildMergedSampleFreeSheet(data.data) : buildSampleFreeSheet(data.data);
+                const name = merged ? `${this.cid.split(",").length} 场合并 ${this.cid}` : `${this.cid} ${this.title}`;
+                const blob = new Blob([sheet], { type: "application/vnd.ms-excel;charset=UTF-8;" });
+                saveAs(blob, `Contest ${name} 去掉样例后的得分.xls`);
             }
             catch (e: any) {
                 const statement = e && e.response && e.response.data && e.response.data.statement;

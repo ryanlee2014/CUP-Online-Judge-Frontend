@@ -1,4 +1,4 @@
-import { buildSampleFreeSheet, splitNick, percent, escapeHtml, SampleFreeData } from "@/lib/sampleFreeScoreSheet";
+import { buildMergedSampleFreeSheet, buildSampleFreeSheet, splitNick, percent, escapeHtml, MergedSampleFreeData, SampleFreeData } from "@/lib/sampleFreeScoreSheet";
 
 const data: SampleFreeData = {
     contest: { contest_id: 1575, title: "期末<考试>", start_time: "2026-12-17 13:15:00", end_time: "2026-12-17 15:15:00" },
@@ -39,5 +39,35 @@ describe("sampleFreeScoreSheet", () => {
     it("escapeHtml 处理空值", () => {
         expect(escapeHtml(undefined)).toBe("");
         expect(escapeHtml("a&b")).toBe("a&amp;b");
+    });
+
+    it("多场合并：每场一列（没参加留空），题目列带比赛号，字母每场重新从 A 开始", () => {
+        const merged: MergedSampleFreeData = {
+            contests: [
+                { contest_id: 2303, title: "小测1", start_time: "s1", end_time: "e1" },
+                { contest_id: 2322, title: "小测2", start_time: "s2", end_time: "e2" }
+            ],
+            problems: [
+                { contest_id: 2303, num: 0, problem_id: 1, title: "甲", sampleCases: ["sample"], nonSampleCases: 2 },
+                { contest_id: 2303, num: 1, problem_id: 2, title: "乙", sampleCases: [], nonSampleCases: 3 },
+                { contest_id: 2322, num: 0, problem_id: 3, title: "丙", sampleCases: [], nonSampleCases: null }
+            ],
+            rows: [{
+                user_id: "2026010001",
+                nick: "2026010001张三",
+                scores: [1, 0.5, 0],
+                basis: ["exact", "approx", "none"],
+                attempts: [1, 1, 0],
+                total: 50,
+                solved: 1,
+                rank: 1,
+                contestTotals: [75, null],
+                attendedAverage: 75
+            }]
+        };
+        const html = buildMergedSampleFreeSheet(merged);
+        expect(html).toContain("<th>2303 小测1(满分100)</th><th>2322 小测2(满分100)</th><th>2303-A 甲</th><th>2303-B 乙</th><th>2322-A 丙</th>");
+        expect(html).toContain("<td>张三</td><td>50.00</td><td>75.00</td><td>1</td><td>75.00</td><td></td><td>100.0%</td><td>≈50.0%</td><td>0.0%</td>");
+        expect(html).toContain("2322-A 丙（题号 3）");
     });
 });
